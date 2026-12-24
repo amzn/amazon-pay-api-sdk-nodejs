@@ -5,7 +5,7 @@
   "main": "src/client.js",
   "directories": {},
   "dependencies": {
-    "axios": "1.20.0"
+    "axios": "1.22.0"
   },
   "devDependencies": {
     "chai": "^4.2.0",
