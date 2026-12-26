@@ -203,3 +203,44 @@ describe('Test overrideServiceUrl TLS verification scope Test cases', () => {
         return payConfig;
     }
 });
+
+// Test cases to validate retryLogic reads the HTTP status from the rejected error
+describe('Test retryLogic HTTP status handling Test cases', () => {
+    it('retries on retryable HTTP status codes from axios errors and raw responses', async () => {
+        const cases = [
+            { response: { status: 503 } },
+            { response: { status: 429 } },
+            { status: 500 },
+            { statusCode: 408 },
+        ];
+        for (const err of cases) {
+            let attempts = 0;
+            const context = {
+                sendRequest: () => {
+                    attempts += 1;
+                    if (attempts === 1) {
+                        return Promise.reject(err);
+                    }
+                    return Promise.resolve({ status: 200 });
+                },
+                retryLogic: helper.retryLogic
+            };
+            const res = await helper.retryLogic.call(context, {}, 1);
+            assert.strictEqual(attempts, 2);
+            assert.strictEqual(res.status, 200);
+        }
+    });
+
+    it('does not retry on non-retryable 4xx HTTP status codes', async () => {
+        let attempts = 0;
+        const context = {
+            sendRequest: () => {
+                attempts += 1;
+                return Promise.reject({ response: { status: 400 } });
+            },
+            retryLogic: helper.retryLogic
+        };
+        await assert.rejects(() => helper.retryLogic.call(context, {}, 1));
+        assert.strictEqual(attempts, 1);
+    });
+});
