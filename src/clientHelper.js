@@ -126,8 +126,9 @@ function retryLogic(options, count) {
     return response.then(function (result) {
         return result;
     }).catch(err => {
-        if (response.statusCode === 408 || response.statusCode === 425 || response.statusCode === 429 || response.statusCode >= 500) {
-            return this.retryLogic(options, count += 1);
+        const statusCode = err && ((err.response && err.response.status) || err.status || err.statusCode);
+        if (statusCode === 408 || statusCode === 425 || statusCode === 429 || statusCode >= 500) {
+            return this.retryLogic(options, count + 1);
         } else {
             return Promise.reject(err);
         }
